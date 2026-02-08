@@ -1,0 +1,61 @@
+# MetalOCR default configuration
+
+preprocessing:
+  phase_a:  # Before circle detection
+    clahe_clip_limit: 2.0
+    clahe_grid_size: 8
+    blur_kernel_size: 3
+
+  phase_b:  # After unwrap, before OCR
+    clahe_clip_limit: 4.0
+    clahe_grid_size: 8
+    bilateral_d: 9
+    bilateral_sigma_color: 75
+    bilateral_sigma_space: 75
+    sharpen_amount: 1.5
+    sharpen_kernel_size: 3
+    morph_kernel_size: 2
+    morph_operation: close
+
+geometry:
+  circle_detection:
+    dp: 1.2
+    min_dist: 100
+    param1: 100
+    param2: 30
+    min_radius: 30
+    max_radius: 200
+
+  polar_unwrap:
+    output_width: 2500
+    output_height: 120
+    overlap_degrees: 30
+    radial_margin: 0.1
+
+  radial_profile:
+    num_rays: 360
+    intensity_threshold: 0.3
+
+ocr:
+  engine: paddle
+  language: en
+  confidence_threshold: 0.3
+
+  paddle:
+    use_angle_cls: true
+    use_gpu: false
+    det_db_thresh: 0.3
+    det_db_box_thresh: 0.5
+    rec_batch_num: 1
+
+postprocessing:
+  char_corrections:
+    "0": "O"
+    "1": "I"
+    "5": "S"
+    "8": "B"
+  pattern: '^\d+\s+[A-Z]\s+\d+\s+[A-Z]\d+[A-Z]\s+[A-Z]\d+\s+[A-Z0-9]+-\d+-[A-Z]+$'
+
+output:
+  format: text  # text or json
+  verbose: false
