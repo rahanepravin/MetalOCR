@@ -22,6 +22,9 @@ class CircleDetector:
     def __init__(self, config: GeometryConfig | None = None) -> None:
         self._config = config or GeometryConfig()
 
+    # Max dimension for Hough circle detection (downscale large images)
+    _HOUGH_MAX_DIM = 800
+
     def detect(self, gray: np.ndarray) -> CircleParams:
         """Detect the part center and text ring boundaries.
 
@@ -37,12 +40,26 @@ class CircleDetector:
         h, w = gray.shape[:2]
         cfg = self._config.circle_detection
 
-        blurred = cv2.GaussianBlur(gray, (9, 9), 2)
+        # Downscale for faster Hough circle detection
+        scale = 1.0
+        if max(h, w) > self._HOUGH_MAX_DIM:
+            scale = self._HOUGH_MAX_DIM / max(h, w)
+            small = cv2.resize(gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+        else:
+            small = gray
+
+        blurred = cv2.GaussianBlur(small, (9, 9), 2)
 
         # Step 1: Find the outer edge of the circular part (largest circle)
-        cx, cy, r_outer = self._find_outer_circle(blurred, h, w, cfg)
+        sh, sw = small.shape[:2]
+        cx, cy, r_outer = self._find_outer_circle(blurred, sh, sw, cfg)
 
-        # Step 2: Radial intensity profiling from center to find text annulus
+        # Scale coordinates back to original resolution
+        cx /= scale
+        cy /= scale
+        r_outer /= scale
+
+        # Step 2: Radial intensity profiling on full-res image
         inner_r, outer_r = self._find_text_annulus(gray, cx, cy, r_outer)
 
         return CircleParams(
